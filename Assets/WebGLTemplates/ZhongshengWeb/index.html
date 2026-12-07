@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a1015">
+<title>{{{ PRODUCT_NAME }}} · 灵质开放世界</title>
+<style>
+  :root{
+    --gold:#e8c179; --gold-dim:#a8863f; --teal:#3fd0c0; --ink:#070b0f; --ink2:#0d151c;
+    --paper:#f3ead9; --muted:#8fa3ad;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  #unity-container{position:fixed;inset:0;width:100%;height:100%;background:radial-gradient(120% 90% at 50% 8%,#132630 0%,#0a1015 45%,#05080b 100%);}
+  #unity-canvas{display:block;width:100%;height:100%;background:transparent;outline:none;touch-action:none;}
+  #unity-warning{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:60;display:none;max-width:92vw;
+    font-size:13px;line-height:1.5;border-radius:10px;overflow:hidden;}
+  #unity-warning div{background:#2a2f16;color:#fff;padding:8px 14px;margin-bottom:6px;border-radius:10px;}
+
+  /* ── 加载页 ───────────────────────────────────────────── */
+  #zs-loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(120% 90% at 50% 10%,#16303a 0%,#0a1015 48%,#04070a 100%);
+    transition:opacity .55s ease, visibility .55s ease;}
+  #zs-loading.hide{opacity:0;visibility:hidden;}
+  .zs-seal{width:96px;height:96px;border-radius:50%;border:1px solid rgba(232,193,121,.55);display:flex;align-items:center;
+    justify-content:center;position:relative;margin-bottom:22px;box-shadow:0 0 40px rgba(63,208,192,.14),inset 0 0 26px rgba(232,193,121,.10);}
+  .zs-seal::before{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(63,208,192,.22);
+    animation:zs-spin 9s linear infinite;}
+  .zs-seal::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:1px dashed rgba(232,193,121,.14);
+    animation:zs-spin 16s linear infinite reverse;}
+  .zs-seal span{font-size:26px;letter-spacing:2px;color:var(--gold);text-shadow:0 0 18px rgba(232,193,121,.45);}
+  @keyframes zs-spin{to{transform:rotate(360deg);}}
+  #zs-title{font-size:clamp(26px,4.2vw,44px);letter-spacing:.42em;margin:0 0 6px;padding-left:.42em;
+    background:linear-gradient(180deg,#fff6e2 0%,#e8c179 55%,#a8863f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 34px rgba(232,193,121,.18);}
+  #zs-sub{font-size:clamp(11px,1.5vw,13px);letter-spacing:.36em;color:var(--teal);opacity:.8;margin-bottom:30px;padding-left:.36em;}
+  #zs-bar-wrap{width:min(520px,78vw);}
+  #zs-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.09);overflow:hidden;position:relative;}
+  #zs-bar-fill{height:100%;width:0%;border-radius:4px;transition:width .28s ease;
+    background:linear-gradient(90deg,#3fd0c0,#e8c179);box-shadow:0 0 16px rgba(232,193,121,.45);}
+  #zs-meta{display:flex;justify-content:space-between;margin-top:12px;font-size:12px;color:var(--muted);letter-spacing:.05em;}
+  #zs-percent{color:var(--gold);font-variant-numeric:tabular-nums;font-weight:600;}
+  #zs-stage{margin-top:8px;font-size:12px;color:var(--muted);min-height:18px;letter-spacing:.12em;}
+  #zs-tips{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:11.5px;color:#5d707b;letter-spacing:.08em;padding:0 18px;line-height:1.7;}
+
+  /* 首屏点击唤醒（浏览器音频 / 指针锁定都必须由用户手势触发） */
+  #zs-gate{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(4,7,10,.55);backdrop-filter:blur(2px);}
+  #zs-gate.show{display:flex;}
+  #zs-enter{appearance:none;border:1px solid rgba(232,193,121,.7);background:linear-gradient(180deg,rgba(232,193,121,.16),rgba(232,193,121,.04));
+    color:#ffeccb;font-size:clamp(14px,1.8vw,17px);letter-spacing:.28em;padding:15px 44px 15px 52px;border-radius:2px;cursor:pointer;
+    box-shadow:0 0 30px rgba(232,193,121,.16),inset 0 0 22px rgba(232,193,121,.06);transition:.25s;}
+  #zs-enter:hover{background:linear-gradient(180deg,rgba(232,193,121,.28),rgba(232,193,121,.08));box-shadow:0 0 44px rgba(232,193,121,.3);}
+  #zs-gate small{display:block;margin-top:16px;color:#8fa3ad;font-size:12px;letter-spacing:.1em;text-align:center;line-height:1.8;}
+
+  /* ── 右上角工具条 ─────────────────────────────────────── */
+  #zs-tools{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:70;
+    display:flex;gap:8px;opacity:0;transition:opacity .4s;pointer-events:none;}
+  #zs-tools.show{opacity:1;pointer-events:auto;}
+  .zs-btn{appearance:none;border:1px solid rgba(232,193,121,.34);background:rgba(8,14,19,.72);color:#e9dfc9;font-size:12px;
+    letter-spacing:.06em;padding:7px 12px;border-radius:8px;cursor:pointer;backdrop-filter:blur(6px);transition:.2s;white-space:nowrap;}
+  .zs-btn:hover{border-color:rgba(232,193,121,.8);color:#fff3d8;background:rgba(20,32,40,.85);}
+  .zs-btn.teal{border-color:rgba(63,208,192,.4);color:#cdf3ee;}
+  .zs-btn.teal:hover{border-color:rgba(63,208,192,.9);}
+
+  /* 移动端横屏提示 */
+  #zs-rotate{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;
+    background:#05080b;color:var(--gold);gap:14px;font-size:15px;letter-spacing:.2em;}
+  @media (orientation:portrait) and (max-width:900px){
+    #zs-rotate.need{display:flex;}
+  }
+</style>
+</head>
+<body>
+<div id="unity-container">
+  <canvas id="unity-canvas" width={{{ WIDTH }}} height={{{ HEIGHT }}} tabindex="-1"></canvas>
+  <div id="unity-warning"></div>
+</div>
+
+<!-- 加载页 -->
+<div id="zs-loading">
+  <div class="zs-seal"><span>灵</span></div>
+  <h1 id="zs-title">众生之门</h1>
+  <div id="zs-sub">Z H O N G S H E N G &nbsp; G A T E</div>
+  <div id="zs-bar-wrap">
+    <div id="zs-bar"><div id="zs-bar-fill"></div></div>
+    <div id="zs-meta"><span id="zs-stage">正在下载灵质世界资源…</span><span id="zs-percent">0%</span></div>
+  </div>
+  <div id="zs-tips">首次加载需下载约 <b id="zs-size-hint">—</b> 资源，之后走浏览器缓存秒开<br>建议使用 Chrome / Edge 最新版 · 桌面端 4GB 以上内存</div>
+</div>
+
+<!-- 首屏点击唤醒 -->
+<div id="zs-gate">
+  <button id="zs-enter">点 击 进 入 世 界</button>
+  <small id="zs-gate-hint">进入后可锁定鼠标视角 · 按 ESC 打开系统设置</small>
+</div>
+
+<!-- 右上角工具条 -->
+<div id="zs-tools">
+  <button class="zs-btn teal" id="zs-btn-full">全屏</button>
+  <button class="zs-btn" id="zs-btn-export">导出存档</button>
+  <button class="zs-btn" id="zs-btn-import">导入存档</button>
+  <input type="file" id="zs-file" accept="application/json,.json" style="display:none">
+</div>
+
+<div id="zs-rotate">请把设备横过来，享受灵质开放世界</div>
+
+<script>
+  var ZS = window.ZS_Bridge = window.ZS_Bridge || {};
+  ZS.listeners = ZS.listeners || {};
+  ZS.on = ZS.on || function (evt, fn) { (ZS.listeners[evt] = ZS.listeners[evt] || []).push(fn); };
+  ZS.pushCommand = ZS.pushCommand || function (cmd) { ZS.pendingCommand = String(cmd || ""); };
+  ZS.pushImportFile = ZS.pushImportFile || function (txt) { ZS.pendingText = String(txt || ""); };
+  ZS.downloadText = ZS.downloadText || function (name, text) {
+    try {
+      var blob = new Blob([text], { type: "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = name || "zhongsheng_save.json";
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+    } catch (e) { }
+  };
+
+  var canvas = document.querySelector("#unity-canvas");
+  var loadingEl = document.getElementById("zs-loading");
+  var gateEl = document.getElementById("zs-gate");
+  var barFill = document.getElementById("zs-bar-fill");
+  var percentEl = document.getElementById("zs-percent");
+  var stageEl = document.getElementById("zs-stage");
+  var toolsEl = document.getElementById("zs-tools");
+
+  function unityShowBanner(msg, type) {
+    var banner = document.querySelector("#unity-warning");
+    var div = document.createElement("div");
+    div.innerHTML = msg;
+    banner.appendChild(div);
+    banner.style.display = "block";
+    if (type !== 'error') setTimeout(function () { if (div.parentNode) div.parentNode.removeChild(div); if (!banner.children.length) banner.style.display = "none"; }, 6000);
+  }
+
+  var buildUrl = "Build";
+  var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}";
+  var config = {
+    arguments: [],
+    dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}",
+    frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+    codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+    symbolsUrl: buildUrl + "/{{{ SYMBOLS_FILENAME }}}",
+#endif
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    showBanner: unityShowBanner,
+#if BACKGROUND_FILENAME
+    backgroundUrl: buildUrl + "/{{{ BACKGROUND_FILENAME }}}",
+#endif
+    // 存档双保险：Unity 会把 persistentDataPath 下的文件自动同步到 IndexedDB
+    autoSyncPersistentDataPath: true,
+  };
+
+  var isMobile = /iPhone|iPad|iPod|Android|HarmonyOS|Mobile|Tablet|Silk/i.test(navigator.userAgent) ||
+                 ((navigator.maxTouchPoints || 0) > 1 && window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  if (isMobile) {
+    document.getElementById("zs-rotate").classList.add("need");
+    document.getElementById("zs-gate-hint").innerHTML = "推荐横屏游玩 · 左摇杆移动 / 右滑屏转视角 / 弧形键战斗";
+    // 手机上限制像素比，避免高分屏把 GPU 拖死（引擎内还有 renderScale 二次缩放）
+    config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  }
+
+  var unityInstance = null;
+  var started = false;
+  var zsReady = false;
+
+  function setProgress(p) {
+    var pct = Math.max(0, Math.min(100, Math.round(p * 100)));
+    barFill.style.width = pct + "%";
+    percentEl.textContent = pct + "%";
+    stageEl.textContent = pct < 45 ? "正在下载灵质世界资源…" : pct < 80 ? "正在解压 52.71km² 大世界…" : "正在初始化众生之门…";
+  }
+
+  function startGame() {
+    if (started) return;
+    started = true;
+    gateEl.classList.remove("show");
+    loadingEl.classList.add("hide");
+    toolsEl.classList.add("show");
+    if (unityInstance && unityInstance.SendMessage) { /* 预留：进入世界通知 */ }
+    try { window.focus(); } catch (e) { }
+  }
+
+  document.getElementById("zs-enter").addEventListener("click", startGame);
+
+  var script = document.createElement("script");
+  script.src = loaderUrl;
+  script.onload = function () {
+    setProgress(0.02);
+    createUnityInstance(canvas, config, function (progress) { setProgress(progress); })
+      .then(function (instance) {
+        unityInstance = window.unityInstance = instance;
+        setProgress(1);
+        stageEl.textContent = "灵质世界已就绪";
+        // 先收起加载页，再弹「点击进入」，避免两层遮罩叠在一起
+        loadingEl.classList.add("hide");
+        zsReady = true;
+        window.__zsReady = true;
+        setTimeout(function () { gateEl.classList.add("show"); }, 320);
+
+        document.getElementById("zs-btn-full").addEventListener("click", function () {
+          if (instance.SetFullscreen) instance.SetFullscreen(1);
+          else if (ZS.pushCommand) ZS.pushCommand("fullscreen");
+        });
+        document.getElementById("zs-btn-export").addEventListener("click", function () {
+          if (ZS.pushCommand) ZS.pushCommand("export_save");
+        });
+        document.getElementById("zs-btn-import").addEventListener("click", function () {
+          document.getElementById("zs-file").click();
+        });
+        document.getElementById("zs-file").addEventListener("change", function (e) {
+          var f = e.target.files && e.target.files[0];
+          if (!f) return;
+          var r = new FileReader();
+          r.onload = function () {
+            if (ZS.pushImportFile) ZS.pushImportFile(r.result);
+            alert("存档已提交，返回标题后重新进入世界即生效");
+          };
+          r.readAsText(f);
+          e.target.value = "";
+        });
+      })
+      .catch(function (message) {
+        stageEl.textContent = "加载失败：" + message;
+        unityShowBanner("加载失败：" + message, "error");
+      });
+  };
+  document.body.appendChild(script);
+
+  // 引擎侧 onGameReady → 收起加载页并弹出「点击进入」
+  ZS.on("onGameReady", function () {
+    setProgress(1);
+    stageEl.textContent = "灵质世界已就绪";
+    loadingEl.classList.add("hide");
+    if (!gateEl.classList.contains("show")) setTimeout(function () { gateEl.classList.add("show"); }, 200);
+  });
+  ZS.on("onSaveUpdated", function () { /* 宿主可在此显示“已自动保存” */ });
+</script>
+</body>
+</html>

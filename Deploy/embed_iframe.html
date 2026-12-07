@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>众生之门 · 灵质开放世界</title>
+<style>
+  html,body{margin:0;height:100%;background:#05080b;color:#e8c179;
+    font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+  .wrap{position:fixed;inset:0;display:flex;flex-direction:column;}
+  .bar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:12px;padding:0 16px;
+    border-bottom:1px solid rgba(232,193,121,.18);background:#080d12;}
+  .bar b{letter-spacing:.28em;font-weight:600;font-size:15px;}
+  .bar .sp{flex:1}
+  .bar button{background:rgba(232,193,121,.1);border:1px solid rgba(232,193,121,.35);color:#f0e4c8;
+    padding:6px 14px;border-radius:6px;font-size:12.5px;cursor:pointer;letter-spacing:.06em}
+  .bar button:hover{background:rgba(232,193,121,.22)}
+  iframe{flex:1;width:100%;border:0;display:block;background:#05080b;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar">
+    <b>众生之门</b>
+    <span style="font-size:12px;color:#6f8590">Unity 6 · WebGL 2.0 · 52.71km² 灵质开放世界</span>
+    <span class="sp"></span>
+    <button id="fs">全屏</button>
+  </div>
+  <!--
+    关键：allow 里必须有 pointer-lock / fullscreen / autoplay
+    · 少了 pointer-lock：游戏自动降级为「右键拖拽转视角 + 左键出刀」
+    · 少了 autoplay/fullscreen：浏览器会拦截音频和全屏
+  -->
+  <iframe id="game"
+          src="./zhongsheng/index.html"
+          allow="autoplay; fullscreen; pointer-lock; gamepad"
+          allowfullscreen
+          title="众生之门 WebGL"></iframe>
+</div>
+<script>
+  document.getElementById('fs').onclick = function () {
+    var f = document.getElementById('game');
+    if (f.requestFullscreen) f.requestFullscreen();
+    else if (f.contentWindow && f.contentWindow.document.documentElement.requestFullscreen)
+      f.contentWindow.document.documentElement.requestFullscreen();
+  };
+</script>
+</body>
+</html>
