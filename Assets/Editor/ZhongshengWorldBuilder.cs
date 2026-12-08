@@ -85,7 +85,13 @@ namespace ZhongshengZhiMen.EditorTools
         [MenuItem("众生之门 (Zhongsheng)/一键生成开放大世界 (全碰撞·真实水体·多营地)")]
         public static void BuildFullOpenWorld()
         {
-            MoveLegacySoftMoteMaterial();   // 先搬走微粒材质，下面整目录删除时保住它的 GUID
+            // 先搬走微粒材质，下面整目录删除时保住它的 GUID；搬不了就停在清目录之前，原件不动
+            if (!MoveLegacySoftMoteMaterial())
+            {
+                Debug.LogError("[SpiritMotes] 已中止重建，PBRMats 未清理：" + LegacySoftMoteMaterialPath + " 无法搬到 " + SoftMoteMaterialPath
+                    + "。两处都有材质时，先确认场景引用的是哪一份，移走另一份后再重建。");
+                return;
+            }
             if (Directory.Exists("Assets/Generated/PBRMats"))
             {
                 Directory.Delete("Assets/Generated/PBRMats", true);
@@ -2393,14 +2399,19 @@ namespace ZhongshengZhiMen.EditorTools
         public const string LegacySoftMoteMaterialPath = "Assets/Generated/PBRMats/SharedSpiritMotes.mat";
         private const string SoftMoteTexturePath = SoftMoteFolder + "/SharedSpiritMotes_SoftDot.asset";
 
-        /// <summary>旧位置的微粒材质用 MoveAsset 搬到 FX，GUID 不变，引用它的场景不受影响。</summary>
-        public static void MoveLegacySoftMoteMaterial()
+        /// <summary>
+        /// 旧位置的微粒材质用 MoveAsset 搬到 FX，GUID 不变，引用它的场景不受影响。
+        /// 返回 false 表示旧材质还留在 PBRMats（新旧两处都有，或搬移失败），调用方不能清 PBRMats。
+        /// </summary>
+        public static bool MoveLegacySoftMoteMaterial()
         {
-            if (AssetDatabase.LoadAssetAtPath<Material>(LegacySoftMoteMaterialPath) == null) return;
-            if (AssetDatabase.LoadAssetAtPath<Material>(SoftMoteMaterialPath) != null) return;
+            if (AssetDatabase.LoadAssetAtPath<Material>(LegacySoftMoteMaterialPath) == null) return true;
+            if (AssetDatabase.LoadAssetAtPath<Material>(SoftMoteMaterialPath) != null) return false;
             if (!AssetDatabase.IsValidFolder(SoftMoteFolder)) AssetDatabase.CreateFolder("Assets/Generated", "FX");
             string err = AssetDatabase.MoveAsset(LegacySoftMoteMaterialPath, SoftMoteMaterialPath);
-            if (!string.IsNullOrEmpty(err)) Debug.LogWarning("[SpiritMotes] 搬移旧微粒材质失败: " + err);
+            if (string.IsNullOrEmpty(err)) return true;
+            Debug.LogWarning("[SpiritMotes] 搬移旧微粒材质失败: " + err);
+            return false;
         }
 
         /// <summary>
@@ -2409,7 +2420,11 @@ namespace ZhongshengZhiMen.EditorTools
         /// </summary>
         public static Material EnsureSoftMoteMaterial()
         {
-            MoveLegacySoftMoteMaterial();
+            if (!MoveLegacySoftMoteMaterial())
+            {
+                Debug.LogWarning("[SpiritMotes] 新旧位置的微粒材质冲突，本次不改：" + LegacySoftMoteMaterialPath + " / " + SoftMoteMaterialPath);
+                return null;
+            }
             EnsureDirectory(SoftMoteFolder);   // 与生成器其它资产同样的建目录方式（全新克隆时 Generated 还没导入）
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftMoteTexturePath);
             if (tex == null)

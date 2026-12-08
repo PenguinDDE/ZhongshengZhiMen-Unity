@@ -606,6 +606,7 @@ namespace ZhongshengZhiMen
                 _shadowDistance = urp.shadowDistance;
                 _cascades = urp.shadowCascadeCount;
                 UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload += Restore;   // Play 中重编脚本会清空静态快照，重载前先还原
             }
 
             public static void RememberFeature(ScriptableRendererFeature feat)
@@ -615,8 +616,13 @@ namespace ZhongshengZhiMen
 
             private static void OnPlayModeChanged(UnityEditor.PlayModeStateChange change)
             {
-                if (change != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;
+                if (change == UnityEditor.PlayModeStateChange.ExitingPlayMode) Restore();
+            }
+
+            private static void Restore()
+            {
                 UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                UnityEditor.AssemblyReloadEvents.beforeAssemblyReload -= Restore;
                 if (_urp != null)
                 {
                     _urp.renderScale = _renderScale;

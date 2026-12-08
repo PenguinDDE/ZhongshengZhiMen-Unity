@@ -1349,8 +1349,8 @@ namespace ZhongshengZhiMen
                         if (d.clearedCamps == null) d.clearedCamps = new List<string>();
                         if (d.completedRings == null) d.completedRings = new List<string>();
                         if (d.settings == null) d.settings = new GameSettingsData();
-                        // 玩家手选的有效渲染比例原样保留，只把越界值补回默认
-                        if (d.settings.renderScale < 0.70f || d.settings.renderScale > 1.50f) d.settings.renderScale = Application.isMobilePlatform ? 0.90f : 1.00f;
+                        // 玩家手选的有效渲染比例原样保留，越界或 NaN（JsonUtility 能读入）补回默认
+                        if (!(d.settings.renderScale >= 0.70f && d.settings.renderScale <= 1.50f)) d.settings.renderScale = Application.isMobilePlatform ? 0.90f : 1.00f;
                         if (d.settings.targetFps < 24) d.settings.targetFps = Application.isMobilePlatform ? 60 : 120;
                         if (d.settings.viewDistance < 180f) d.settings.viewDistance = Application.isMobilePlatform ? 320f : 480f;
                         if (d.settings.cameraFov < 42f) d.settings.cameraFov = 58f;
