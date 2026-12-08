@@ -884,7 +884,7 @@ namespace ZhongshengZhiMen.EditorTools
             var em = ps.emission; em.rateOverTime = 20f;
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 32f; sh.radius = 0.24f;
             var pr = mistGo.GetComponent<ParticleSystemRenderer>();
-            pr.material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = new Color(0.86f, 0.97f, 1f, 0.65f) };
+            pr.material = AmbientAtmosphereFX.SoftParticleMaterial(Shader.Find("Universal Render Pipeline/Particles/Unlit"), new Color(0.86f, 0.97f, 1f, 0.65f), ZhongshengWorldBuilder.EnsureSoftDotTexture());
 
             // 4 Lush Flowerbeds with stylized CC0 flowers & flowering bushes
             foreach (float sx in new[] { -4.7f, 4.7f })
@@ -1573,7 +1573,7 @@ namespace ZhongshengZhiMen.EditorTools
             var em = ps.emission; em.rateOverTime = 14f;
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Box; sh.scale = new Vector3(0.65f * sizeScale, 0.65f * sizeScale, 0.1f);
             var pr = spGo.GetComponent<ParticleSystemRenderer>();
-            pr.material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = new Color(1.0f, 0.58f, 0.14f, 0.95f) };
+            pr.material = AmbientAtmosphereFX.SoftParticleMaterial(Shader.Find("Universal Render Pipeline/Particles/Unlit"), new Color(1.0f, 0.58f, 0.14f, 0.95f), ZhongshengWorldBuilder.EnsureSoftDotTexture());
         }
 
         private static GameObject AddUvBox(Transform parent, string name, Vector3 localPos, Vector3 size, Material mat, float uvMeters, bool keepCollider, bool castShadows = true)

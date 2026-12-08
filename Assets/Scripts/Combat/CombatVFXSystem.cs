@@ -95,7 +95,7 @@ namespace ZhongshengZhiMen
             int key = (c32.r << 24) | (c32.g << 16) | (c32.b << 8) | c32.a;
             if (!_sharedParticleMats.TryGetValue(key, out Material m) || m == null)
             {
-                m = new Material(_particleShader) { color = col };
+                m = AmbientAtmosphereFX.SoftParticleMaterial(_particleShader, col);
                 _sharedParticleMats[key] = m;
             }
             return m;

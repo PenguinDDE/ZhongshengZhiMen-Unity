@@ -287,6 +287,21 @@ namespace ZhongshengZhiMen.EditorTools
             if (!File.Exists(ScenePath)) ZhongshengWorldBuilder.BuildFullOpenWorld();
             var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
+            // 老场景里生成器直接 new 的粒子材质（小镇水雾、火星、蒸汽等）没贴图、还是不透明，会画成方块；原地补成柔边半透明。
+            // 两份微粒材质另有处理（含冲突时不动），这里跳过。
+            var softDot = ZhongshengWorldBuilder.EnsureSoftDotTexture();
+            foreach (var pr in UnityEngine.Object.FindObjectsByType<ParticleSystemRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var pm = pr.sharedMaterial;
+                if (pm == null || pm.shader == null || pm.shader.name != "Universal Render Pipeline/Particles/Unlit" || pm.GetTexture("_BaseMap") != null) continue;
+                string pmPath = AssetDatabase.GetAssetPath(pm);
+                if (pmPath == ZhongshengWorldBuilder.SoftMoteMaterialPath || pmPath == ZhongshengWorldBuilder.LegacySoftMoteMaterialPath) continue;
+                AmbientAtmosphereFX.MakeSoftTransparent(pm, softDot);
+                EditorUtility.SetDirty(pm);
+                EditorUtility.SetDirty(pr);
+                EditorSceneManager.MarkSceneDirty(scene);
+            }
+
             // Sync active URP asset onto GraphicsSettings & QualitySettings
             var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Generated/URP_Photoreal_Pipeline.asset");
             if (urp != null)

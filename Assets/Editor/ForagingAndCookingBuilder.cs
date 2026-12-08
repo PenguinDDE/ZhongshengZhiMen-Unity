@@ -962,7 +962,7 @@ namespace ZhongshengZhiMen.EditorTools
 
             string steamPath = $"{MatDir}/Foraging_SteamParticle.mat";
             if (File.Exists(steamPath)) AssetDatabase.DeleteAsset(steamPath);
-            _steamParticleMat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = new Color(1.0f, 0.90f, 0.72f, 0.36f) };
+            _steamParticleMat = AmbientAtmosphereFX.SoftParticleMaterial(Shader.Find("Universal Render Pipeline/Particles/Unlit"), new Color(1.0f, 0.90f, 0.72f, 0.36f), ZhongshengWorldBuilder.EnsureSoftDotTexture());
             AssetDatabase.CreateAsset(_steamParticleMat, steamPath);
         }
 

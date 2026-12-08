@@ -373,7 +373,7 @@ namespace ZhongshengZhiMen
             shape.radius = 1.1f;
             var psr = steamGo.GetComponent<ParticleSystemRenderer>();
             Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
-            if (sh != null && psr != null) psr.sharedMaterial = new Material(sh) { color = new Color(0.92f, 0.96f, 1.0f, 0.4f) };
+            if (sh != null && psr != null) psr.sharedMaterial = AmbientAtmosphereFX.SoftParticleMaterial(sh, new Color(0.92f, 0.96f, 1.0f, 0.4f));
             if (Application.isPlaying) Destroy(steamGo, 2.2f);
             else DestroyImmediate(steamGo);
         }
@@ -412,7 +412,7 @@ namespace ZhongshengZhiMen
             Shader sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (sh != null && psr != null)
             {
-                psr.sharedMaterial = new Material(sh) { color = new Color(1.8f, 0.65f, 0.15f, 0.75f) };
+                psr.sharedMaterial = AmbientAtmosphereFX.SoftParticleMaterial(sh, new Color(1.8f, 0.65f, 0.15f, 0.75f));
                 psr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             }
             return patch;

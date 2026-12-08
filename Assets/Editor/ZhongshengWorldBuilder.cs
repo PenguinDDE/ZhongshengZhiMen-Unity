@@ -2423,13 +2423,7 @@ namespace ZhongshengZhiMen.EditorTools
                 Debug.LogWarning("[SpiritMotes] 新旧位置的微粒材质冲突，本次不改：" + LegacySoftMoteMaterialPath + " / " + SoftMoteMaterialPath);
                 return null;
             }
-            EnsureDirectory(SoftMoteFolder);   // 与生成器其它资产同样的建目录方式（全新克隆时 Generated 还没导入）
-            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftMoteTexturePath);
-            if (tex == null)
-            {
-                tex = AmbientAtmosphereFX.BuildSoftRadialDotTexture(64);
-                AssetDatabase.CreateAsset(tex, SoftMoteTexturePath);
-            }
+            var tex = EnsureSoftDotTexture();
             var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             var mat = AssetDatabase.LoadAssetAtPath<Material>(SoftMoteMaterialPath);
             if (mat == null)
@@ -2440,17 +2434,22 @@ namespace ZhongshengZhiMen.EditorTools
             else if (sh != null && mat.shader != sh) mat.shader = sh;
 
             mat.color = Color.white;
-            mat.SetTexture("_BaseMap", tex);
-            mat.SetFloat("_Surface", 1f);   // URP 17 粒子着色器按 _Surface 决定是否输出 alpha
-            mat.SetFloat("_Blend", 0f);
-            mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            mat.SetFloat("_ZWrite", 0f);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)RenderQueue.Transparent;
+            AmbientAtmosphereFX.MakeSoftTransparent(mat, tex);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        // 生成器做的粒子材质会存进场景或资产，贴图也得是存盘的资产，不能用运行时临时贴图
+        public static Texture2D EnsureSoftDotTexture()
+        {
+            EnsureDirectory(SoftMoteFolder);   // 与生成器其它资产同样的建目录方式（全新克隆时 Generated 还没导入）
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftMoteTexturePath);
+            if (tex == null)
+            {
+                tex = AmbientAtmosphereFX.BuildSoftRadialDotTexture(64);
+                AssetDatabase.CreateAsset(tex, SoftMoteTexturePath);
+            }
+            return tex;
         }
 
         internal static float SmoothStep(float e0, float e1, float x)

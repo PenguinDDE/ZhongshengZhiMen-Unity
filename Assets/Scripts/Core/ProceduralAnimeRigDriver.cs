@@ -368,7 +368,7 @@ namespace ZhongshengZhiMen
                 shape.shapeType = ParticleSystemShapeType.Box;
                 shape.scale = new Vector3(1.5f, 0.15f, 0.35f);
                 var rend = _gliderAura.GetComponent<ParticleSystemRenderer>();
-                rend.material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = wingColor * 1.5f };
+                rend.material = AmbientAtmosphereFX.SoftParticleMaterial(Shader.Find("Universal Render Pipeline/Particles/Unlit"), wingColor * 1.5f);
             }
             if (_gliderAura != null) _gliderAura.SetActive(gliding);
         }
