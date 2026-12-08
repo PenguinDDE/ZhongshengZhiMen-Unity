@@ -352,12 +352,13 @@ namespace ZhongshengZhiMen
             _smartInteractBtn.SetActive(false);
 
             // Dev Flight Ascend / Descend touch controls (auto-visible ONLY when Dev Flight is active!)
+            // 放在弓箭两键左侧的空档：原位置 (-280, 224) 的「下降」与锁定键交叠 38×48、与大招键交叠 7×70，按锁定会触发下降
             _flightBtnsRoot = new GameObject("TouchFlightVertical");
             _flightBtnsRoot.transform.SetParent(_actionArcRt, false);
             var flRt = _flightBtnsRoot.AddComponent<RectTransform>();
             flRt.anchorMin = new Vector2(1f, 0f); flRt.anchorMax = new Vector2(1f, 0f);
             flRt.pivot = new Vector2(1f, 0f);
-            flRt.anchoredPosition = new Vector2(-280f, 224f);
+            flRt.anchoredPosition = new Vector2(-398f, 82f);
             flRt.sizeDelta = new Vector2(84f, 160f);
             CreateRoundTouchButton(flRt, "Btn_FlyUp", "▲\n上升", new Vector2(-42f, 118f), 70f,
                 new Color(0.08f, 0.22f, 0.28f, 0.90f), JadeCyan, 13,
