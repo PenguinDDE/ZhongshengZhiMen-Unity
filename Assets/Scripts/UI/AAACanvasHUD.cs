@@ -4343,6 +4343,18 @@ namespace ZhongshengZhiMen
             return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
         }
 
+        // 运行时 HUD 构建也会调用（BuildGameplayHUD），不能放在 UNITY_EDITOR 块里，否则打包时编译失败
+        private static void AddHudTextContrast(Text txt)
+        {
+            if (txt == null) return;
+            var sh = txt.gameObject.GetComponent<Shadow>() ?? txt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.02f, 0.03f, 0.05f, 0.96f);
+            sh.effectDistance = new Vector2(1.2f, -1.2f);
+            var ol = txt.gameObject.GetComponent<Outline>() ?? txt.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(0.02f, 0.03f, 0.05f, 0.88f);
+            ol.effectDistance = new Vector2(0.85f, -0.85f);
+        }
+
 #if UNITY_EDITOR
         /// <summary>Editor-only visual verification helper: renders live HUD / Bag / Cooking / Map / Dev / Opening / Settings / Mobile Touch UI!</summary>
         public void EditorBuildAndShowPreview(Camera cam, int mode, OpenWorldSaveData sampleSave)
@@ -4519,17 +4531,6 @@ namespace ZhongshengZhiMen
             }
             SyncModalVisibilityState();
             Canvas.ForceUpdateCanvases();
-        }
-
-        private static void AddHudTextContrast(Text txt)
-        {
-            if (txt == null) return;
-            var sh = txt.gameObject.GetComponent<Shadow>() ?? txt.gameObject.AddComponent<Shadow>();
-            sh.effectColor = new Color(0.02f, 0.03f, 0.05f, 0.96f);
-            sh.effectDistance = new Vector2(1.2f, -1.2f);
-            var ol = txt.gameObject.GetComponent<Outline>() ?? txt.gameObject.AddComponent<Outline>();
-            ol.effectColor = new Color(0.02f, 0.03f, 0.05f, 0.88f);
-            ol.effectDistance = new Vector2(0.85f, -0.85f);
         }
 
         public void EditorDestroyPreviewCanvas()
