@@ -82,9 +82,6 @@ namespace ZhongshengZhiMen
                 Screen.autorotateToPortraitUpsideDown = false;
             }
 
-#if UNITY_EDITOR
-            RememberEditorPipelineState();
-#endif
             var save = GameCatalog.LoadSave();
             Settings = save != null && save.settings != null ? save.settings : new GameSettingsData();
             if (Settings.qualityTier < 0)
@@ -173,7 +170,6 @@ namespace ZhongshengZhiMen
         {
             if (s == null) return;
             Settings = s;
-            s.settingsVersion = GameSettingsData.CurrentVersion;
             CurrentTier = Mathf.Clamp(s.qualityTier < 0 ? (Application.isMobilePlatform ? 1 : 3) : s.qualityTier, 0, 4);
             QualitySettings.globalTextureMipmapLimit = 0;
 
@@ -193,6 +189,9 @@ namespace ZhongshengZhiMen
             var urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (urp != null)
             {
+#if UNITY_EDITOR
+                EditorPipelineRestore.Remember(urp);
+#endif
                 urp.renderScale = Mathf.Clamp(s.renderScale, 0.70f, 1.50f);
                 urp.msaaSampleCount = s.msaaLevel >= 4 ? 4 : s.msaaLevel >= 2 ? 2 : 1;
                 if (s.shadowQuality <= 0)
@@ -558,8 +557,11 @@ namespace ZhongshengZhiMen
         {
             foreach (var feat in RendererFeatures(urp))
             {
-                if (feat.GetType().Name.IndexOf("AmbientOcclusion", StringComparison.OrdinalIgnoreCase) >= 0)
-                    feat.SetActive(enableSsao);
+                if (feat.GetType().Name.IndexOf("AmbientOcclusion", StringComparison.OrdinalIgnoreCase) < 0) continue;
+#if UNITY_EDITOR
+                EditorPipelineRestore.RememberFeature(feat);
+#endif
+                feat.SetActive(enableSsao);
             }
         }
 
@@ -585,37 +587,48 @@ namespace ZhongshengZhiMen
 
 #if UNITY_EDITOR
         // 编辑器里 Play 时改的是工程里那份 URP 资产和渲染器数据，退出 Play 不会自动还原，
-        // 玩过一次低档后编辑器预览就一直停在低渲染比例。进场时记下原值，销毁时写回。
-        private UniversalRenderPipelineAsset _editorUrp;
-        private float _editorRenderScale;
-        private int _editorMsaa;
-        private float _editorShadowDistance;
-        private int _editorShadowCascades;
-        private readonly List<KeyValuePair<ScriptableRendererFeature, bool>> _editorFeatures = new List<KeyValuePair<ScriptableRendererFeature, bool>>();
-
-        private void RememberEditorPipelineState()
+        // 玩过一次低档后编辑器预览就一直停在低渲染比例。第一次改动前记下原值，退出 Play 时只写回改过的项。
+        // 记录放在静态类里、按退出 Play 还原，不跟组件生命周期走：场景里有多个画质组件时，
+        // 先卸载的那个不能把别人正在用的值改掉。
+        private static class EditorPipelineRestore
         {
-            _editorUrp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
-            if (_editorUrp == null) return;
-            _editorRenderScale = _editorUrp.renderScale;
-            _editorMsaa = _editorUrp.msaaSampleCount;
-            _editorShadowDistance = _editorUrp.shadowDistance;
-            _editorShadowCascades = _editorUrp.shadowCascadeCount;
-            _editorFeatures.Clear();
-            foreach (var feat in RendererFeatures(_editorUrp))
-                _editorFeatures.Add(new KeyValuePair<ScriptableRendererFeature, bool>(feat, feat.isActive));
-        }
+            private static UniversalRenderPipelineAsset _urp;
+            private static float _renderScale, _shadowDistance;
+            private static int _msaa, _cascades;
+            private static readonly Dictionary<ScriptableRendererFeature, bool> _features = new Dictionary<ScriptableRendererFeature, bool>();
 
-        private void OnDestroy()
-        {
-            if (_editorUrp == null) return;
-            _editorUrp.renderScale = _editorRenderScale;
-            _editorUrp.msaaSampleCount = _editorMsaa;
-            _editorUrp.shadowDistance = _editorShadowDistance;
-            _editorUrp.shadowCascadeCount = _editorShadowCascades;
-            foreach (var kv in _editorFeatures)
-                if (kv.Key != null) kv.Key.SetActive(kv.Value);
-            _editorUrp = null;
+            public static void Remember(UniversalRenderPipelineAsset urp)
+            {
+                if (_urp != null || !Application.isPlaying) return;   // 编辑模式下的改动本来就该保留
+                _urp = urp;
+                _renderScale = urp.renderScale;
+                _msaa = urp.msaaSampleCount;
+                _shadowDistance = urp.shadowDistance;
+                _cascades = urp.shadowCascadeCount;
+                UnityEditor.EditorApplication.playModeStateChanged += OnPlayModeChanged;
+            }
+
+            public static void RememberFeature(ScriptableRendererFeature feat)
+            {
+                if (_urp != null && !_features.ContainsKey(feat)) _features.Add(feat, feat.isActive);
+            }
+
+            private static void OnPlayModeChanged(UnityEditor.PlayModeStateChange change)
+            {
+                if (change != UnityEditor.PlayModeStateChange.ExitingPlayMode) return;
+                UnityEditor.EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+                if (_urp != null)
+                {
+                    _urp.renderScale = _renderScale;
+                    _urp.msaaSampleCount = _msaa;
+                    _urp.shadowDistance = _shadowDistance;
+                    _urp.shadowCascadeCount = _cascades;
+                }
+                foreach (var kv in _features)
+                    if (kv.Key != null) kv.Key.SetActive(kv.Value);
+                _urp = null;
+                _features.Clear();
+            }
         }
 #endif
     }

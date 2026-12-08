@@ -85,6 +85,7 @@ namespace ZhongshengZhiMen.EditorTools
         [MenuItem("众生之门 (Zhongsheng)/一键生成开放大世界 (全碰撞·真实水体·多营地)")]
         public static void BuildFullOpenWorld()
         {
+            MoveLegacySoftMoteMaterial();   // 先搬走微粒材质，下面整目录删除时保住它的 GUID
             if (Directory.Exists("Assets/Generated/PBRMats"))
             {
                 Directory.Delete("Assets/Generated/PBRMats", true);
@@ -2386,8 +2387,21 @@ namespace ZhongshengZhiMen.EditorTools
             rend.sharedMaterial = _sharedMoteParticleMat;
         }
 
-        public const string SoftMoteMaterialPath = "Assets/Generated/PBRMats/SharedSpiritMotes.mat";
-        private const string SoftMoteTexturePath = "Assets/Generated/PBRMats/SharedSpiritMotes_SoftDot.asset";
+        // 放在 FX 而不是 PBRMats：完整重建会把 PBRMats 整个删掉（连 .meta），材质 GUID 随之改变
+        private const string SoftMoteFolder = "Assets/Generated/FX";
+        public const string SoftMoteMaterialPath = SoftMoteFolder + "/SharedSpiritMotes.mat";
+        public const string LegacySoftMoteMaterialPath = "Assets/Generated/PBRMats/SharedSpiritMotes.mat";
+        private const string SoftMoteTexturePath = SoftMoteFolder + "/SharedSpiritMotes_SoftDot.asset";
+
+        /// <summary>旧位置的微粒材质用 MoveAsset 搬到 FX，GUID 不变，引用它的场景不受影响。</summary>
+        public static void MoveLegacySoftMoteMaterial()
+        {
+            if (AssetDatabase.LoadAssetAtPath<Material>(LegacySoftMoteMaterialPath) == null) return;
+            if (AssetDatabase.LoadAssetAtPath<Material>(SoftMoteMaterialPath) != null) return;
+            if (!AssetDatabase.IsValidFolder(SoftMoteFolder)) AssetDatabase.CreateFolder("Assets/Generated", "FX");
+            string err = AssetDatabase.MoveAsset(LegacySoftMoteMaterialPath, SoftMoteMaterialPath);
+            if (!string.IsNullOrEmpty(err)) Debug.LogWarning("[SpiritMotes] 搬移旧微粒材质失败: " + err);
+        }
 
         /// <summary>
         /// 环境微粒材质：原地更新同一个 .mat（GUID 不变，已生成的场景直接受益）。
@@ -2395,7 +2409,8 @@ namespace ZhongshengZhiMen.EditorTools
         /// </summary>
         public static Material EnsureSoftMoteMaterial()
         {
-            EnsureDirectory("Assets/Generated/PBRMats");
+            MoveLegacySoftMoteMaterial();
+            EnsureDirectory(SoftMoteFolder);   // 与生成器其它资产同样的建目录方式（全新克隆时 Generated 还没导入）
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftMoteTexturePath);
             if (tex == null)
             {
