@@ -29,6 +29,17 @@ namespace ZhongshengZhiMen
 
         private bool _runtimeTouchInputActive = false;
         private float _lastTouchTime = -10f;
+        private static KeyCode[] _nonMouseKeys;
+
+        // 只在「本帧有按键且有鼠标按下」时才调用，平时不遍历
+        private static bool AnyNonMouseKeyDown()
+        {
+            if (_nonMouseKeys == null)
+                _nonMouseKeys = System.Array.FindAll((KeyCode[])System.Enum.GetValues(typeof(KeyCode)), k => k != KeyCode.None && (k < KeyCode.Mouse0 || k > KeyCode.Mouse6));
+            for (int i = 0; i < _nonMouseKeys.Length; i++)
+                if (Input.GetKeyDown(_nonMouseKeys[i])) return true;
+            return false;
+        }
         private bool _lastTouchMode = false;
         private int _lastScreenW = -1;
         private int _lastScreenH = -1;
@@ -300,7 +311,8 @@ namespace ZhongshengZhiMen
                         // 触摸后 0.5 秒内只认键盘，不认鼠标，免得触控和键鼠界面来回跳
                         bool mouseDown = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
                         bool mouseInput = mouseDown || Mathf.Abs(Input.GetAxisRaw("Mouse X")) > 0.15f || Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > 0.15f;
-                        bool keyInput = Input.anyKeyDown && !mouseDown;
+                        // 同一帧既有键盘又有触摸转出的鼠标点击时，逐个查键盘键，键盘照样算
+                        bool keyInput = Input.anyKeyDown && (!mouseDown || AnyNonMouseKeyDown());
                         bool touchEcho = Time.unscaledTime - _lastTouchTime < 0.5f;
                         if (keyInput || (mouseInput && !touchEcho))
                             _runtimeTouchInputActive = false;
