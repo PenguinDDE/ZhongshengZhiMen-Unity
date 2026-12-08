@@ -82,6 +82,9 @@ namespace ZhongshengZhiMen
                 Screen.autorotateToPortraitUpsideDown = false;
             }
 
+#if UNITY_EDITOR
+            RememberEditorPipelineState();
+#endif
             var save = GameCatalog.LoadSave();
             Settings = save != null && save.settings != null ? save.settings : new GameSettingsData();
             if (Settings.qualityTier < 0)
@@ -170,6 +173,7 @@ namespace ZhongshengZhiMen
         {
             if (s == null) return;
             Settings = s;
+            s.settingsVersion = GameSettingsData.CurrentVersion;
             CurrentTier = Mathf.Clamp(s.qualityTier < 0 ? (Application.isMobilePlatform ? 1 : 3) : s.qualityTier, 0, 4);
             QualitySettings.globalTextureMipmapLimit = 0;
 
@@ -552,27 +556,67 @@ namespace ZhongshengZhiMen
 
         private static void SetURPScreenSpaceAO(UniversalRenderPipelineAsset urp, bool enableSsao)
         {
+            foreach (var feat in RendererFeatures(urp))
+            {
+                if (feat.GetType().Name.IndexOf("AmbientOcclusion", StringComparison.OrdinalIgnoreCase) >= 0)
+                    feat.SetActive(enableSsao);
+            }
+        }
+
+        private static List<ScriptableRendererFeature> RendererFeatures(UniversalRenderPipelineAsset urp)
+        {
+            var result = new List<ScriptableRendererFeature>();
             try
             {
                 var field = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (field == null) return;
-                if (field.GetValue(urp) is ScriptableRendererData[] list)
+                if (field != null && field.GetValue(urp) is ScriptableRendererData[] list)
                 {
                     for (int r = 0; r < list.Length; r++)
                     {
                         if (list[r] == null || list[r].rendererFeatures == null) continue;
                         for (int f = 0; f < list[r].rendererFeatures.Count; f++)
-                        {
-                            var feat = list[r].rendererFeatures[f];
-                            if (feat != null && feat.GetType().Name.IndexOf("AmbientOcclusion", StringComparison.OrdinalIgnoreCase) >= 0)
-                            {
-                                feat.SetActive(enableSsao);
-                            }
-                        }
+                            if (list[r].rendererFeatures[f] != null) result.Add(list[r].rendererFeatures[f]);
                     }
                 }
             }
             catch (Exception) { /* Safe fallback if URP stripped feature reflection */ }
+            return result;
         }
+
+#if UNITY_EDITOR
+        // 编辑器里 Play 时改的是工程里那份 URP 资产和渲染器数据，退出 Play 不会自动还原，
+        // 玩过一次低档后编辑器预览就一直停在低渲染比例。进场时记下原值，销毁时写回。
+        private UniversalRenderPipelineAsset _editorUrp;
+        private float _editorRenderScale;
+        private int _editorMsaa;
+        private float _editorShadowDistance;
+        private int _editorShadowCascades;
+        private readonly List<KeyValuePair<ScriptableRendererFeature, bool>> _editorFeatures = new List<KeyValuePair<ScriptableRendererFeature, bool>>();
+
+        private void RememberEditorPipelineState()
+        {
+            _editorUrp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+            if (_editorUrp == null) return;
+            _editorRenderScale = _editorUrp.renderScale;
+            _editorMsaa = _editorUrp.msaaSampleCount;
+            _editorShadowDistance = _editorUrp.shadowDistance;
+            _editorShadowCascades = _editorUrp.shadowCascadeCount;
+            _editorFeatures.Clear();
+            foreach (var feat in RendererFeatures(_editorUrp))
+                _editorFeatures.Add(new KeyValuePair<ScriptableRendererFeature, bool>(feat, feat.isActive));
+        }
+
+        private void OnDestroy()
+        {
+            if (_editorUrp == null) return;
+            _editorUrp.renderScale = _editorRenderScale;
+            _editorUrp.msaaSampleCount = _editorMsaa;
+            _editorUrp.shadowDistance = _editorShadowDistance;
+            _editorUrp.shadowCascadeCount = _editorShadowCascades;
+            foreach (var kv in _editorFeatures)
+                if (kv.Key != null) kv.Key.SetActive(kv.Value);
+            _editorUrp = null;
+        }
+#endif
     }
 }

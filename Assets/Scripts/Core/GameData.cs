@@ -285,6 +285,11 @@ namespace ZhongshengZhiMen
         public float masterVolume = 0.85f;    // 0 .. 1
         public float sfxVolume = 0.90f;       // 0 .. 1
         public float ambientVolume = 0.60f;   // 0 .. 1
+
+        // 0 = 旧版本写下的设置，读档时做一次迁移；当前代码每次应用设置都会写成 CurrentVersion，
+        // 之后玩家手选的渲染比例不再被迁移改掉。
+        public int settingsVersion = 0;
+        public const int CurrentVersion = 1;
     }
 
     [Serializable]
@@ -1350,11 +1355,13 @@ namespace ZhongshengZhiMen
                         if (d.completedRings == null) d.completedRings = new List<string>();
                         if (d.settings == null) d.settings = new GameSettingsData();
                         if (d.settings.renderScale < 0.70f) d.settings.renderScale = Application.isMobilePlatform ? 0.90f : 1.00f;
-                        if (!Application.isMobilePlatform && d.settings.renderScale < 1.0f && d.settings.qualityTier <= 2)
+                        if (!Application.isMobilePlatform && d.settings.settingsVersion < GameSettingsData.CurrentVersion
+                            && d.settings.renderScale < 1.0f && d.settings.qualityTier <= 2)
                         {
                             d.settings.renderScale = 1.00f;
                             d.settings.msaaLevel = Mathf.Max(2, d.settings.msaaLevel);
                         }
+                        d.settings.settingsVersion = GameSettingsData.CurrentVersion;
                         if (d.settings.targetFps < 24) d.settings.targetFps = Application.isMobilePlatform ? 60 : 120;
                         if (d.settings.viewDistance < 180f) d.settings.viewDistance = Application.isMobilePlatform ? 320f : 480f;
                         if (d.settings.cameraFov < 42f) d.settings.cameraFov = 58f;
