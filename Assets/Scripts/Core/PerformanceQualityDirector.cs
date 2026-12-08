@@ -28,6 +28,7 @@ namespace ZhongshengZhiMen
         public GameSettingsData Settings { get; private set; } = new GameSettingsData();
 
         private bool _runtimeTouchInputActive = false;
+        private float _lastTouchTime = -10f;
         private bool _lastTouchMode = false;
         private int _lastScreenW = -1;
         private int _lastScreenH = -1;
@@ -289,10 +290,21 @@ namespace ZhongshengZhiMen
                 if (!Application.isMobilePlatform && !WebGLPlatform.IsMobileWeb)
                 {
                     if (Input.touchCount > 0)
+                    {
                         _runtimeTouchInputActive = true;
-                    else if (Input.anyKeyDown || Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)
-                             || Mathf.Abs(Input.GetAxisRaw("Mouse X")) > 0.15f || Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > 0.15f)
-                        _runtimeTouchInputActive = false;
+                        _lastTouchTime = Time.unscaledTime;
+                    }
+                    else
+                    {
+                        // Windows 触屏笔记本会把触摸同时转成鼠标点击和位移，抬手后一两帧还会到；
+                        // 触摸后 0.5 秒内只认键盘，不认鼠标，免得触控和键鼠界面来回跳
+                        bool mouseDown = Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2);
+                        bool mouseInput = mouseDown || Mathf.Abs(Input.GetAxisRaw("Mouse X")) > 0.15f || Mathf.Abs(Input.GetAxisRaw("Mouse Y")) > 0.15f;
+                        bool keyInput = Input.anyKeyDown && !mouseDown;
+                        bool touchEcho = Time.unscaledTime - _lastTouchTime < 0.5f;
+                        if (keyInput || (mouseInput && !touchEcho))
+                            _runtimeTouchInputActive = false;
+                    }
                 }
             }
 
