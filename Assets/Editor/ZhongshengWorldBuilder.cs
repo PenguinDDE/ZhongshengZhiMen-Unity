@@ -85,13 +85,11 @@ namespace ZhongshengZhiMen.EditorTools
         [MenuItem("众生之门 (Zhongsheng)/一键生成开放大世界 (全碰撞·真实水体·多营地)")]
         public static void BuildFullOpenWorld()
         {
-            // 先搬走微粒材质，下面整目录删除时保住它的 GUID；搬不了就停在清目录之前，原件不动
+            // 先搬走微粒材质，下面整目录删除时保住它的 GUID；搬不了就停在清目录之前，原件不动。
+            // 用异常而不是 return：V26、截图验证等调用方要跟着停下，不能接着打开、修复、保存旧场景。
             if (!MoveLegacySoftMoteMaterial())
-            {
-                Debug.LogError("[SpiritMotes] 已中止重建，PBRMats 未清理：" + LegacySoftMoteMaterialPath + " 无法搬到 " + SoftMoteMaterialPath
+                throw new System.InvalidOperationException("[SpiritMotes] 已中止重建，PBRMats 未清理：" + LegacySoftMoteMaterialPath + " 无法搬到 " + SoftMoteMaterialPath
                     + "。两处都有材质时，先确认场景引用的是哪一份，移走另一份后再重建。");
-                return;
-            }
             if (Directory.Exists("Assets/Generated/PBRMats"))
             {
                 Directory.Delete("Assets/Generated/PBRMats", true);
