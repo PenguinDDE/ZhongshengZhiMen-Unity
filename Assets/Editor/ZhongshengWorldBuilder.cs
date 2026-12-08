@@ -2382,15 +2382,47 @@ namespace ZhongshengZhiMen.EditorTools
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = radius;
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            if (_sharedMoteParticleMat == null)
-            {
-                _sharedMoteParticleMat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = Color.white };
-                EnsureDirectory("Assets/Generated/PBRMats");
-                string mPath = "Assets/Generated/PBRMats/SharedSpiritMotes.mat";
-                if (File.Exists(mPath)) AssetDatabase.DeleteAsset(mPath);
-                AssetDatabase.CreateAsset(_sharedMoteParticleMat, mPath);
-            }
+            if (_sharedMoteParticleMat == null) _sharedMoteParticleMat = EnsureSoftMoteMaterial();
             rend.sharedMaterial = _sharedMoteParticleMat;
+        }
+
+        public const string SoftMoteMaterialPath = "Assets/Generated/PBRMats/SharedSpiritMotes.mat";
+        private const string SoftMoteTexturePath = "Assets/Generated/PBRMats/SharedSpiritMotes_SoftDot.asset";
+
+        /// <summary>
+        /// 环境微粒材质：原地更新同一个 .mat（GUID 不变，已生成的场景直接受益）。
+        /// Particles/Unlit 默认贴图是纯白、默认不透明，不设贴图和透明时每颗微粒都画成实心方块。
+        /// </summary>
+        public static Material EnsureSoftMoteMaterial()
+        {
+            EnsureDirectory("Assets/Generated/PBRMats");
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(SoftMoteTexturePath);
+            if (tex == null)
+            {
+                tex = AmbientAtmosphereFX.BuildSoftRadialDotTexture(64);
+                AssetDatabase.CreateAsset(tex, SoftMoteTexturePath);
+            }
+            var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(SoftMoteMaterialPath);
+            if (mat == null)
+            {
+                mat = new Material(sh);
+                AssetDatabase.CreateAsset(mat, SoftMoteMaterialPath);
+            }
+            else if (sh != null && mat.shader != sh) mat.shader = sh;
+
+            mat.color = Color.white;
+            mat.SetTexture("_BaseMap", tex);
+            mat.SetFloat("_Surface", 1f);   // URP 17 粒子着色器按 _Surface 决定是否输出 alpha
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.SetOverrideTag("RenderType", "Transparent");
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         internal static float SmoothStep(float e0, float e1, float x)

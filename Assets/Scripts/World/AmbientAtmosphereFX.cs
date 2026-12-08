@@ -96,7 +96,7 @@ namespace ZhongshengZhiMen
             _rend.receiveShadows = false;
         }
 
-        private static Texture2D BuildSoftRadialDotTexture(int size)
+        public static Texture2D BuildSoftRadialDotTexture(int size)
         {
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false, false)
             {

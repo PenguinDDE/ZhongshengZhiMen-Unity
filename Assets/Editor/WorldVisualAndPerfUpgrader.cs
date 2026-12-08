@@ -221,6 +221,10 @@ namespace ZhongshengZhiMen.EditorTools
 
         public static void UpgradeMaterialsAndTerrainDetails()
         {
+            // 已生成的场景沿用同一个微粒材质，原地改成柔边透明即可，不必重建大世界
+            if (AssetDatabase.LoadAssetAtPath<Material>(ZhongshengWorldBuilder.SoftMoteMaterialPath) != null)
+                ZhongshengWorldBuilder.EnsureSoftMoteMaterial();
+
             // Enable GPU Instancing across all generated materials cleanly
             string[] matGuids = AssetDatabase.FindAssets("t:Material", new[] { "Assets/Generated" });
             int matUpdated = 0;
