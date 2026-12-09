@@ -8,7 +8,7 @@ namespace ZhongshengZhiMen
     /// [M] 全境大地图的缩放 / 平移 / 双指捏合交互。
     /// 只负责 content 的 localScale 与 anchoredPosition，标记由 HUD 反向缩放保持屏幕尺寸恒定。
     /// </summary>
-    public class SpiritMapViewport : MonoBehaviour, IScrollHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public class SpiritMapViewport : MonoBehaviour, IScrollHandler, IDragHandler
     {
         public RectTransform viewport;
         public RectTransform content;
@@ -19,9 +19,6 @@ namespace ZhongshengZhiMen
         public System.Action onViewChanged;
 
         private Vector2 _pan = Vector2.zero;
-        private Vector2 _dragStartPan;
-        private Vector2 _dragStartLocal;
-        private bool _dragging;
         private float _pinchPrev = -1f;
 
         public float Zoom => zoom;
@@ -110,24 +107,17 @@ namespace ZhongshengZhiMen
             ZoomAt(eventData.scrollDelta.y * 0.12f, lp, viewport.rect.size);
         }
 
-        // 按起点到当前指针的总位移平移（eventData.delta 只是单帧增量），坐标换到 viewport 本地单位。
-        public void OnBeginDrag(PointerEventData eventData)
-        {
-            if (viewport == null) return;
-            _dragging = RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position, UICam, out _dragStartLocal);
-            _dragStartPan = _pan;
-        }
-
         public void OnDrag(PointerEventData eventData)
         {
-            if (!_dragging) return;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position, UICam, out Vector2 lp)) return;
-            _pan = _dragStartPan + (lp - _dragStartLocal);
+            if (viewport == null || Input.touchCount > 1) return;
+            // UGUI 在捏合结束后仍向留下的手指发 Drag。用本帧位移接着当前缩放锚点平移。
+            var camera = UICam;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position, camera, out var current) ||
+                !RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position - eventData.delta, camera, out var previous)) return;
+            _pan += current - previous;
             ClampPan();
             Apply();
         }
-
-        public void OnEndDrag(PointerEventData eventData) => _dragging = false;
 
         private void Update()
         {
@@ -137,7 +127,6 @@ namespace ZhongshengZhiMen
             if (Input.touchCount == 2)
             {
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
-                _dragging = false; // 捏合期间停掉单指平移，否则下一帧 OnDrag 会把缩放锚点的平移盖掉
                 float dist = Vector2.Distance(a.position, b.position);
                 if (_pinchPrev > 0f && dist > 1f)
                 {
