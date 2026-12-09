@@ -20,6 +20,7 @@ namespace ZhongshengZhiMen
 
         private Vector2 _pan = Vector2.zero;
         private Vector2 _dragStartPan;
+        private Vector2 _dragStartLocal;
         private bool _dragging;
         private float _pinchPrev = -1f;
 
@@ -109,16 +110,19 @@ namespace ZhongshengZhiMen
             ZoomAt(eventData.scrollDelta.y * 0.12f, lp, viewport.rect.size);
         }
 
+        // 按起点到当前指针的总位移平移（eventData.delta 只是单帧增量），坐标换到 viewport 本地单位。
         public void OnBeginDrag(PointerEventData eventData)
         {
-            _dragging = true;
+            if (viewport == null) return;
+            _dragging = RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position, UICam, out _dragStartLocal);
             _dragStartPan = _pan;
         }
 
         public void OnDrag(PointerEventData eventData)
         {
             if (!_dragging) return;
-            _pan = _dragStartPan + eventData.delta * (canvas != null ? canvas.scaleFactor : 1f);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(viewport, eventData.position, UICam, out Vector2 lp)) return;
+            _pan = _dragStartPan + (lp - _dragStartLocal);
             ClampPan();
             Apply();
         }
@@ -133,6 +137,7 @@ namespace ZhongshengZhiMen
             if (Input.touchCount == 2)
             {
                 Touch a = Input.GetTouch(0), b = Input.GetTouch(1);
+                _dragging = false; // 捏合期间停掉单指平移，否则下一帧 OnDrag 会把缩放锚点的平移盖掉
                 float dist = Vector2.Distance(a.position, b.position);
                 if (_pinchPrev > 0f && dist > 1f)
                 {
