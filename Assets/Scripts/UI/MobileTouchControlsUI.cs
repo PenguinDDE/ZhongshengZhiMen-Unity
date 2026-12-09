@@ -30,6 +30,7 @@ namespace ZhongshengZhiMen
         private bool _dynamicJoystick;
         private float _joyScale = 1f;
         private RectTransform _dockRt;
+        private const float DockButtonGap = 5f;
         private Vector2 _fitSize = new Vector2(-1f, -1f);
         private float _btnScale = 1f;
         private float _opacity = 0.85f;
@@ -397,7 +398,7 @@ namespace ZhongshengZhiMen
                 bRt.anchorMin = new Vector2(0f, 1f); bRt.anchorMax = new Vector2(1f, 1f);
                 bRt.pivot = new Vector2(0.5f, 1f);
                 bRt.anchoredPosition = new Vector2(0f, -i * 41f);
-                bRt.sizeDelta = new Vector2(0f, 36f);
+                bRt.sizeDelta = new Vector2(0f, 41f - DockButtonGap);
                 var bImg = bGo.AddComponent<Image>();
                 bImg.sprite = UIItemIconFactory.GetBotwSlotTileSprite();
                 bImg.type = Image.Type.Sliced;
@@ -443,20 +444,39 @@ namespace ZhongshengZhiMen
             SyncVisibility();
         }
 
-        // 界面缩放 120%（画布高约 864）再把触控按钮放到 1.35 时，跳跃键顶进右缘六系切换栏，
-        // 锁定键和大招键顶进交互按钮。竖向从下到上要放下：弧底 32、跳跃键顶 32+261s、间隔 8、
-        // 切换栏 246、间隔 8、任务追踪栏底（距顶 246），按画布高给弧封顶，再把切换栏和交互按钮让到弧上方。
-        // 画布尺寸要等 CanvasScaler 在 Update 里更新后才准，所以放在 LateUpdate，尺寸或设置变了才重算。
+        // CanvasScaler 在 Update 更新。等新的安全区尺寸生效，再把六系按钮放在按键弧与任务栏之间。
         private void LateUpdate()
         {
-            if (_root == null || !_root.activeInHierarchy || _actionArcRt == null) return;
+            if (_root == null || !_root.activeInHierarchy || _actionArcRt == null || _dockRt == null) return;
             Vector2 size = ((RectTransform)_root.transform).rect.size;
             if (size == _fitSize) return;
             _fitSize = size;
-            float s = Mathf.Min(_btnScale, Mathf.Max(1f, (size.y - 540f) / 261f));
+            const float gap = 8f;
+            float arcBottom = _actionArcRt.anchoredPosition.y;
+            float dockTopLimit = size.y - AAACanvasHUD.TouchQuestBottomInset - gap;
+            float dockHeight = _dockRt.rect.height;
+            float s = Mathf.Clamp((dockTopLimit - dockHeight - gap - arcBottom) / 261f, 0.75f, _btnScale);
             _actionArcRt.localScale = Vector3.one * s;
-            if (_dockRt != null)
-                _dockRt.anchoredPosition = new Vector2(-24f, Mathf.Max(12f, 32f + 261f * s + 8f + 123f - size.y * 0.52f));
+
+            // 小号布局下 E 键也可能伸进六系栏。按键都锚在弧的右下角，坐标和缩放可直接换算。
+            float dockLeft = _dockRt.anchoredPosition.x - _dockRt.rect.width;
+            float dockBottomLimit = arcBottom;
+            for (int i = 0; i < _actionArcRt.childCount; i++)
+            {
+                var child = (RectTransform)_actionArcRt.GetChild(i);
+                float right = _actionArcRt.anchoredPosition.x + (child.anchoredPosition.x + child.rect.xMax) * s;
+                if (right > dockLeft)
+                    dockBottomLimit = Mathf.Max(dockBottomLimit, arcBottom + (child.anchoredPosition.y + child.rect.yMax) * s);
+            }
+            dockBottomLimit += gap;
+            // 最后一键下方还有一格空隙。仅在最小按键弧仍放不下时，才缩小六系栏。
+            float buttonSpan = dockHeight - DockButtonGap;
+            float dockScale = Mathf.Clamp01((dockTopLimit - dockBottomLimit) / buttonSpan);
+            _dockRt.localScale = Vector3.one * dockScale;
+            float halfHeight = dockHeight * dockScale * 0.5f;
+            float anchorY = size.y * _dockRt.anchorMin.y;
+            float dockTop = Mathf.Clamp(anchorY + 12f + halfHeight, dockBottomLimit + buttonSpan * dockScale, dockTopLimit);
+            _dockRt.anchoredPosition = new Vector2(_dockRt.anchoredPosition.x, dockTop - halfHeight - anchorY);
             if (_smartInteractBtn != null)
             {
                 // 交互按钮底边放到大招键顶（32+306s）上方 8；右缘让出触控模式下的连击面板（距右 330）

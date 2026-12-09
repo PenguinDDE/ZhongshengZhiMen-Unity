@@ -592,6 +592,8 @@ namespace ZhongshengZhiMen
 
         // 追踪栏最多三条任务，11 号字每行约 16 高，正文区 = 面板高 - 32
         private const float QuestTrackerHeight = 84f;
+        private const float TouchQuestTopInset = 162f;
+        internal const float TouchQuestBottomInset = TouchQuestTopInset + QuestTrackerHeight;
 
         public void ApplyResponsiveLayoutSettings(GameSettingsData s, bool mobileTouchMode)
         {
@@ -631,7 +633,7 @@ namespace ZhongshengZhiMen
                         if (tr != null) SetRect(tr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-174f - t * 48f, -20f), new Vector2(40f, 40f));
                     }
                     var qtTr = _safeHudRoot.Find("QuestTrackerPanel") as RectTransform;
-                    if (qtTr != null) SetRect(qtTr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -162f), new Vector2(246f, QuestTrackerHeight));
+                    if (qtTr != null) SetRect(qtTr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -TouchQuestTopInset), new Vector2(246f, QuestTrackerHeight));
                 }
                 else
                 {
@@ -893,6 +895,7 @@ namespace ZhongshengZhiMen
             CreateSolidPanel(qtPanel.transform, "RightAccent", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(2f, -8f), SheikahGold);
             var qtBtn = qtPanel.AddComponent<Button>();
             qtBtn.targetGraphic = qtPanel.GetComponent<Image>();
+            qtBtn.targetGraphic.raycastTarget = true;
             qtBtn.onClick.AddListener(OpenQuestBoardModal);
 
             var qtHdr = CreateText(qtPanel.transform, "众生悬赏", 12, FontStyle.Bold, SheikahGold, TextAnchor.MiddleRight);
