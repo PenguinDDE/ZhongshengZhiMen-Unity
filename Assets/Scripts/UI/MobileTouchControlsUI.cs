@@ -29,6 +29,8 @@ namespace ZhongshengZhiMen
         private bool _touchVisible;
         private bool _dynamicJoystick;
         private float _joyScale = 1f;
+        private RectTransform _dockRt;
+        private Vector2 _fitSize = new Vector2(-1f, -1f);
         private float _btnScale = 1f;
         private float _opacity = 0.85f;
         private bool _previewMode;
@@ -372,6 +374,7 @@ namespace ZhongshengZhiMen
             var dockGo = new GameObject("TouchSixSystemDock");
             dockGo.transform.SetParent(_root.transform, false);
             var dockRt = dockGo.AddComponent<RectTransform>();
+            _dockRt = dockRt;
             dockRt.anchorMin = new Vector2(1f, 0.52f);
             dockRt.anchorMax = new Vector2(1f, 0.52f);
             dockRt.pivot = new Vector2(1f, 0.5f);
@@ -427,10 +430,49 @@ namespace ZhongshengZhiMen
             }
             if (_canvasGroup != null) _canvasGroup.alpha = _opacity;
             if (_joyRingRt != null) _joyRingRt.localScale = Vector3.one * _joyScale;
-            if (_actionArcRt != null) _actionArcRt.localScale = Vector3.one * _btnScale;
+            _fitSize = new Vector2(-1f, -1f);   // 按键弧缩放和避让由 LateUpdate 按画布尺寸重算
             var jh = _joyAreaRt != null ? _joyAreaRt.GetComponent<VirtualJoystickHandler>() : null;
             if (jh != null) jh.dynamicMode = _dynamicJoystick;
             SyncVisibility();
+        }
+
+        // 界面缩放 120%（画布高约 864）再把触控按钮放到 1.35 时，跳跃键顶进右缘六系切换栏，
+        // 锁定键和大招键顶进交互按钮。竖向从下到上要放下：弧底 32、跳跃键顶 32+261s、间隔 8、
+        // 切换栏 246、间隔 8、任务追踪栏底（距顶 246），按画布高给弧封顶，再把切换栏和交互按钮让到弧上方。
+        // 画布尺寸要等 CanvasScaler 在 Update 里更新后才准，所以放在 LateUpdate，尺寸或设置变了才重算。
+        private void LateUpdate()
+        {
+            if (_root == null || !_root.activeInHierarchy || _actionArcRt == null) return;
+            Vector2 size = ((RectTransform)_root.transform).rect.size;
+            if (size == _fitSize) return;
+            _fitSize = size;
+            float s = Mathf.Min(_btnScale, Mathf.Max(1f, (size.y - 540f) / 261f));
+            _actionArcRt.localScale = Vector3.one * s;
+            if (_dockRt != null)
+                _dockRt.anchoredPosition = new Vector2(-24f, Mathf.Max(12f, 32f + 261f * s + 8f + 123f - size.y * 0.52f));
+            if (_smartInteractBtn != null)
+            {
+                // 交互按钮底边放到大招键顶（32+306s）上方 8；右缘让出触控模式下的连击面板（距右 330）
+                var siRt = (RectTransform)_smartInteractBtn.transform;
+                siRt.anchoredPosition = new Vector2(Mathf.Min(60f, size.x * 0.34f - 472f),
+                    Mathf.Max(0f, 32f + 306f * s + 8f + 26f - size.y * 0.44f));
+            }
+        }
+
+        private readonly Vector3[] _corners = new Vector3[4];
+
+        // 右手按键弧的最左缘（开发者飞行时连同左侧升降键），换算成 space 里距左边的距离；触控没显示时返回 +∞
+        public float RightClusterLeftEdge(RectTransform space)
+        {
+            if (_root == null || !_root.activeInHierarchy || _actionArcRt == null || space == null) return float.PositiveInfinity;
+            _actionArcRt.GetWorldCorners(_corners);
+            float edge = space.InverseTransformPoint(_corners[0]).x;
+            if (_flightBtnsRoot != null && _flightBtnsRoot.activeInHierarchy)
+            {
+                ((RectTransform)_flightBtnsRoot.transform).GetWorldCorners(_corners);
+                edge = Mathf.Min(edge, space.InverseTransformPoint(_corners[0]).x);
+            }
+            return edge - space.rect.xMin;
         }
 
         public void SyncVisibility()
