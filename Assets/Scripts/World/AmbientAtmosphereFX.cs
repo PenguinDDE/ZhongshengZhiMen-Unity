@@ -78,18 +78,8 @@ namespace ZhongshengZhiMen
             var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Universal Render Pipeline/Unlit");
             if (sh != null)
             {
-                _mat = new Material(sh);
-                _mat.SetFloat("_Surface", 1f);
-                _mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                _mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                _mat.SetInt("_ZWrite", 0);
-                _mat.renderQueue = 3000;
-                _mat.color = Color.white;
-                if (_softDotTex != null)
-                {
-                    if (_mat.HasProperty("_BaseMap")) _mat.SetTexture("_BaseMap", _softDotTex);
-                    _mat.mainTexture = _softDotTex;
-                }
+                _mat = new Material(sh) { color = Color.white };
+                MakeSoftTransparent(_mat, _softDotTex);
                 _rend.sharedMaterial = _mat;
             }
             _rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -112,9 +102,10 @@ namespace ZhongshengZhiMen
             return m;
         }
 
+        // dot 传 null 时不换贴图，只改半透明（拖尾、线条类用）。
         public static void MakeSoftTransparent(Material m, Texture2D dot)
         {
-            m.SetTexture("_BaseMap", dot);
+            if (dot != null) m.SetTexture("_BaseMap", dot);
             m.SetFloat("_Surface", 1f);   // URP 17 粒子着色器按 _Surface 决定是否输出 alpha
             m.SetFloat("_Blend", 0f);
             m.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);

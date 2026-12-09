@@ -133,13 +133,7 @@ namespace ZhongshengZhiMen
             var rend = go.GetComponent<ParticleSystemRenderer>();
             if (_footstepDustMat == null)
             {
-                _footstepDustMat = new Material(_particleShader);
-                _footstepDustMat.SetFloat("_Surface", 1f);
-                _footstepDustMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                _footstepDustMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                _footstepDustMat.SetInt("_ZWrite", 0);
-                _footstepDustMat.renderQueue = 3000;
-                _footstepDustMat.color = Color.white;
+                _footstepDustMat = AmbientAtmosphereFX.SoftParticleMaterial(_particleShader, Color.white);
             }
             rend.sharedMaterial = _footstepDustMat;
             rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -192,13 +186,9 @@ namespace ZhongshengZhiMen
                 float a = i * Mathf.PI * 2f / 32f;
                 lr.SetPosition(i, new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)));
             }
-            var mat = new Material(_particleShader);
-            mat.SetFloat("_Surface", 1f);
-            mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0);
+            var mat = new Material(_particleShader) { color = new Color(0.86f, 0.96f, 1.0f, 0.42f) };
+            AmbientAtmosphereFX.MakeSoftTransparent(mat, null);
             mat.renderQueue = 3050;
-            mat.color = new Color(0.86f, 0.96f, 1.0f, 0.42f);
             lr.material = mat;
 
             var fx = go.AddComponent<ExpandingRingFx>();

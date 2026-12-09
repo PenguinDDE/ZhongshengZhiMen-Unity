@@ -387,13 +387,9 @@ namespace ZhongshengZhiMen
                 Shader sh = Shader.Find("Universal Render Pipeline/Lit");
                 if (sh != null && mr != null)
                 {
-                    var mat = new Material(sh);
-                    mat.SetFloat("_Surface", 1f);
-                    mat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-                    mat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-                    mat.SetInt("_ZWrite", 0);
+                    var mat = new Material(sh) { color = new Color(0.55f, 0.88f, 1.0f, 0.48f) };
+                    AmbientAtmosphereFX.MakeSoftTransparent(mat, null);
                     mat.renderQueue = 3050;
-                    mat.color = new Color(0.55f, 0.88f, 1.0f, 0.48f);
                     mr.sharedMaterial = mat;
                 }
             }

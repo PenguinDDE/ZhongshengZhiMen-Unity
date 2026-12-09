@@ -662,13 +662,9 @@ namespace ZhongshengZhiMen.EditorTools
             ProceduralAnimeRigDriver.ApplySwimmingPose(holder);
 
             // Subtle translucent frothy water ripples expanding behind swimmer!
-            var rippleMat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
-            rippleMat.SetFloat("_Surface", 1f);
-            rippleMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-            rippleMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-            rippleMat.SetInt("_ZWrite", 0);
+            var rippleMat = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { color = new Color(0.88f, 0.96f, 1.0f, 0.42f) };
+            AmbientAtmosphereFX.MakeSoftTransparent(rippleMat, null);
             rippleMat.renderQueue = 3050;
-            rippleMat.color = new Color(0.88f, 0.96f, 1.0f, 0.42f);
             for (int ring = 0; ring < 2; ring++)
             {
                 var rGo = new GameObject($"WakeRing_{ring}");
