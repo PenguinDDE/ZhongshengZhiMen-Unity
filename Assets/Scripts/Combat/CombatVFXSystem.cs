@@ -836,11 +836,12 @@ namespace ZhongshengZhiMen
         private void Update()
         {
             _age += Time.unscaledDeltaTime;
+            // 到期这帧直接销毁，不再把缩放写成 0（零缩放的 MeshRenderer 会在销毁前再渲染一帧）。
+            if (_age >= duration) { Destroy(gameObject); return; }
             float t = Mathf.Clamp01(_age / Mathf.Max(0.05f, duration));
             float env = t < 0.35f ? Mathf.Lerp(0.2f, 1.0f, t / 0.35f) : Mathf.Lerp(1.0f, 0.0f, (t - 0.35f) / 0.65f);
             transform.localScale = Vector3.one * (peakScale * env);
             transform.Rotate(0f, 0f, 180f * Time.unscaledDeltaTime, Space.Self);
-            if (_age >= duration) Destroy(gameObject);
         }
 
         private void OnDestroy()

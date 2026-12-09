@@ -129,6 +129,8 @@ namespace ZhongshengZhiMen
                 _wolfLinkLine.startWidth = 0.14f;
                 _wolfLinkLine.endWidth = 0.14f;
                 _wolfLinkLine.positionCount = 0;
+                // 空的 LineRenderer 保持启用会给出非有限包围盒（见 PhotorealAndPerfUpgradeTool 的 V24 清理），没连上同伴时一律关掉。
+                _wolfLinkLine.enabled = false;
                 var mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
                 mat.color = new Color(0.22f, 2.2f, 1.9f, 0.92f);
                 _wolfLinkLine.material = mat;
@@ -333,6 +335,7 @@ namespace ZhongshengZhiMen
             if (_bodyCol == null) _bodyCol = GetComponent<Collider>();
             if (_bodyCol != null) _bodyCol.enabled = !culled && !isDead;
             if (_cachedRig != null) _cachedRig.SetCulled(culled);
+            if (culled && _wolfLinkLine != null) { _wolfLinkLine.positionCount = 0; _wolfLinkLine.enabled = false; }
             // V21 TRUE ZERO-CPU CULLING: Actually pause MonoBehaviour Update() on all ~850 distant enemies!
             if (role != BotRole.Companion) enabled = !culled;
         }
@@ -624,7 +627,7 @@ namespace ZhongshengZhiMen
             foreach (Transform child in transform) child.gameObject.SetActive(active);
             if (_bodyCol == null) _bodyCol = GetComponent<Collider>();
             if (_bodyCol != null) _bodyCol.enabled = active && !_isCulled;
-            if (_wolfLinkLine != null && !active) _wolfLinkLine.positionCount = 0;
+            if (_wolfLinkLine != null && !active) { _wolfLinkLine.positionCount = 0; _wolfLinkLine.enabled = false; }
         }
 
         private void Update()
@@ -1141,6 +1144,7 @@ namespace ZhongshengZhiMen
                 _wolfLinkLine.SetPosition(1, partner.transform.position + Vector3.up * 1.1f);
             }
             else _wolfLinkLine.positionCount = 0;
+            _wolfLinkLine.enabled = partner != null;
         }
 
         public static Vector3 SnapToTerrain(Vector3 pos)

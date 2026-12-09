@@ -206,6 +206,7 @@ namespace ZhongshengZhiMen.EditorTools
 
             // Measure vertices transformed into prefab root space
             Vector3[] srcVerts = srcMesh.vertices;
+            if (srcVerts.Length == 0) return null; // 空网格时 minY 停在 float.MaxValue，算出的偏移是负无穷
             float minY = float.MaxValue, maxY = float.MinValue;
             for (int i = 0; i < srcVerts.Length; i++)
             {
