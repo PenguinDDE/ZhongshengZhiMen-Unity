@@ -590,6 +590,9 @@ namespace ZhongshengZhiMen
             _arrivalBannerRoot.SetActive(true);
         }
 
+        // 追踪栏最多三条任务，11 号字每行约 16 高，正文区 = 面板高 - 32
+        private const float QuestTrackerHeight = 84f;
+
         public void ApplyResponsiveLayoutSettings(GameSettingsData s, bool mobileTouchMode)
         {
             _lastCanvasW = Screen.width;
@@ -628,7 +631,7 @@ namespace ZhongshengZhiMen
                         if (tr != null) SetRect(tr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-174f - t * 48f, -20f), new Vector2(40f, 40f));
                     }
                     var qtTr = _safeHudRoot.Find("QuestTrackerPanel") as RectTransform;
-                    if (qtTr != null) SetRect(qtTr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -162f), new Vector2(246f, 76f));
+                    if (qtTr != null) SetRect(qtTr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-24f, -162f), new Vector2(246f, QuestTrackerHeight));
                 }
                 else
                 {
@@ -640,8 +643,14 @@ namespace ZhongshengZhiMen
                         if (tr != null) SetRect(tr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f - t * 48f, -20f), new Vector2(40f, 40f));
                     }
                     var qtTr = _safeHudRoot.Find("QuestTrackerPanel") as RectTransform;
-                    if (qtTr != null) SetRect(qtTr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -84f), new Vector2(246f, 76f));
+                    if (qtTr != null) SetRect(qtTr, new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-28f, -84f), new Vector2(246f, QuestTrackerHeight));
                 }
+            }
+            // 触控模式右缘是六系切换栏（宽 96、距右 24），连击面板原位置压住它 92×58，挪到栏左侧
+            if (_comboRoot != null)
+            {
+                var comboRt = (RectTransform)_comboRoot.transform;
+                comboRt.anchoredPosition = new Vector2(mobileTouchMode ? -132f : -28f, comboRt.anchoredPosition.y);
             }
             if (_biomeSubText != null)
             {
@@ -761,6 +770,8 @@ namespace ZhongshengZhiMen
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(26f, -114f), new Vector2(340f, 24f), UIItemIconFactory.GetLeftFadeSprite(), new Color(0.04f, 0.05f, 0.08f, 0.72f));
             _buffsText = CreateText(_buffsRow.transform, "", 12, FontStyle.Bold, SheikahGold, TextAnchor.MiddleLeft);
+            _buffsText.horizontalOverflow = HorizontalWrapMode.Overflow;   // 24 高只放得下一行 12 号字，折行后第二行会被整行截掉
+            _buffsText.verticalOverflow = VerticalWrapMode.Overflow;       // 9 号折两行时不整行截掉
             AddHudTextContrast(_buffsText);
             SetRect(_buffsText.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 0.5f), new Vector2(8f, 0f), new Vector2(-12f, 0f));
             _buffsRow.SetActive(false);
@@ -878,7 +889,7 @@ namespace ZhongshengZhiMen
             // Borderless Floating Quest Tracker (Top-Right below icons, clean text shadow!)
             var qtPanel = CreateGradientStrip(_safeHudRoot, "QuestTrackerPanel",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -84f), new Vector2(246f, 76f), UIItemIconFactory.GetRightFadeSprite(), new Color(0.06f, 0.065f, 0.055f, 0.48f));
+                new Vector2(-28f, -84f), new Vector2(246f, QuestTrackerHeight), UIItemIconFactory.GetRightFadeSprite(), new Color(0.06f, 0.065f, 0.055f, 0.48f));
             CreateSolidPanel(qtPanel.transform, "RightAccent", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(2f, -8f), SheikahGold);
             var qtBtn = qtPanel.AddComponent<Button>();
             qtBtn.targetGraphic = qtPanel.GetComponent<Image>();
@@ -888,6 +899,7 @@ namespace ZhongshengZhiMen
             AddHudTextContrast(qtHdr);
             SetRect(qtHdr.rectTransform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -6f), new Vector2(-16f, 20f));
             _questTrackerBody = CreateText(qtPanel.transform, "荒野觅食：0/5\n初试锋芒：0/5", 11, FontStyle.Normal, IvoryText, TextAnchor.UpperRight);
+            _questTrackerBody.horizontalOverflow = HorizontalWrapMode.Overflow;   // 「• 荒野觅食 · 采集食材 (0/5 · 180金)」一行接近 230 宽，折行就挤掉下一条
             AddHudTextContrast(_questTrackerBody);
             SetRect(_questTrackerBody.rectTransform, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-12f, -28f), new Vector2(-16f, -32f));
 
@@ -1032,6 +1044,7 @@ namespace ZhongshengZhiMen
             _statePill = CreateBotwPanel(_safeHudRoot, "MovementStatePill",
                 new Vector2(0.5f, 0.14f), new Vector2(0.5f, 0.14f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(820f, 38f), new Color(0.04f, 0.12f, 0.18f, 0.88f));
+            _statePill.GetComponent<Image>().raycastTarget = false;   // 只显示状态，原来会吃掉压在下面的触控键（如锁定键）
             _stateText = CreateText(_statePill.transform, "", 14, FontStyle.Bold, SheikahCyan, TextAnchor.MiddleCenter);
             SetRect(_stateText.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             _statePill.SetActive(false);
@@ -2748,6 +2761,7 @@ namespace ZhongshengZhiMen
                 _attrSysCardImgs[c] = sc.GetComponent<Image>();
                 var st = CreateText(sc.transform, "", 11, FontStyle.Normal, IvoryText, TextAnchor.MiddleLeft);
                 st.supportRichText = true; st.lineSpacing = 1.2f;
+                st.resizeTextForBestFit = true; st.resizeTextMinSize = 9; st.resizeTextMaxSize = 11;   // 放不下时缩字，不截行
                 SetRect(st.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(-18f, -6f));
                 _attrSysCardTexts[c] = st;
             }
@@ -3416,6 +3430,10 @@ namespace ZhongshengZhiMen
                 if (c.speedBuffLeft > 0.2f) _hudSb.Append($"▸速+28% {c.speedBuffLeft:F0}s  ");
                 if (c.staminaBuffLeft > 0.2f) _hudSb.Append($"◆耐力减半 {c.staminaBuffLeft:F0}s");
                 _buffsText.text = _hudSb.ToString();
+                // 三个以上增益同时生效时超过 340 宽，底条跟着文字拉长；但不伸到顶部居中的 Boss 血条（宽 560）下面。
+                // 界面缩放 120% 时仍放不下就把字缩到最小 9 号，保持一行（下方是触控快捷回血键，不能往下长）
+                float buffsMaxW = Mathf.Max(340f, _safeHudRoot.rect.width * 0.5f - 280f - 26f - 16f);
+                if (_buffsText.text != _buffsFitText || buffsMaxW != _buffsFitMaxW) FitBuffsRow(buffsMaxW);
             }
 
             if (_quickEatBtnText != null) _quickEatBtnText.text = GetQuickEatButtonLabel(s);
@@ -3459,7 +3477,9 @@ namespace ZhongshengZhiMen
                 string clipTag = c.devNoClip ? " · 穿墙" : "";
                 string godTag = c.devGodMode ? " · 无敌" : "";
                 _statePill.SetActive(true);
-                _stateText.text = $"▲ 开发者飞行 [{c.CurrentDevFlightSpeedName}{clipTag}{godTag}] ({fp.x:F0}, {fp.y:F0}, {fp.z:F0}) · Space上升 · Ctrl/Z下降 · Shift加速 · F2落地";
+                _stateText.text = c.IsTouchControlActive
+                    ? $"▲ 开发者飞行 [{c.CurrentDevFlightSpeedName}{clipTag}{godTag}] ({fp.x:F0}, {fp.y:F0}, {fp.z:F0})"
+                    : $"▲ 开发者飞行 [{c.CurrentDevFlightSpeedName}{clipTag}{godTag}] ({fp.x:F0}, {fp.y:F0}, {fp.z:F0}) · Space上升 · Ctrl/Z下降 · Shift加速 · F2落地";
                 _stateText.color = SheikahCyan;
             }
             else if (c.isClimbing && !IsAnyModalOpen)
@@ -3481,6 +3501,21 @@ namespace ZhongshengZhiMen
                 _stateText.color = WildEmerald;
             }
             else _statePill.SetActive(false);
+            if (_statePill.activeSelf)
+            {
+                // 原来固定 820 宽，界面缩放 120% 时压到左下技能栏和右手触控区；按文字收窄，开发者飞行的长说明仍会较宽
+                var spRt = (RectTransform)_statePill.transform;
+                float spW = Mathf.Max(360f, _stateText.preferredWidth + 48f);
+                spRt.sizeDelta = new Vector2(spW, spRt.sizeDelta.y);
+                // 触控时右手按键弧（开发者飞行时连同升降键）会伸到底部中间：界面缩放 120%、按钮 1.35、4:3 时压住下降键，状态条往左让
+                float spX = 0f;
+                if (_touchUI != null)
+                {
+                    float arcLeft = _touchUI.RightClusterLeftEdge(_safeHudRoot);
+                    if (!float.IsInfinity(arcLeft)) spX = Mathf.Min(0f, arcLeft - 8f - spW * 0.5f - _safeHudRoot.rect.width * 0.5f);
+                }
+                spRt.anchoredPosition = new Vector2(spX, spRt.anchoredPosition.y);
+            }
 
             var sysDef = GameCatalog.GetSystemDef(s.elementClass);
             for (int i = 0; i < 6; i++)
@@ -3515,6 +3550,8 @@ namespace ZhongshengZhiMen
             _skillQLabel.text = c.domainActiveLeft > 0.1f ? $"{qTag} {c.domainActiveLeft:F0}s"
                 : c.shenglingAwakenLeft > 0.1f ? $"觉醒 {c.shenglingAwakenLeft:F0}s"
                 : (c.domainCharge >= 100f ? $"Q {qTag}!" : $"Q {Mathf.FloorToInt(c.domainCharge)}%");
+            FitSkillKeycap(_skillELabel);
+            FitSkillKeycap(_skillQLabel);
 
             if (_parryPillText != null && _parryPillBg != null)
             {
@@ -4015,8 +4052,44 @@ namespace ZhongshengZhiMen
                 new Vector2(0f, 6f), new Vector2(26f, 16f), new Color(0.03f, 0.045f, 0.08f, 0.94f));
             skCap.GetComponent<Image>().raycastTarget = false;
             labelTxt = CreateText(skCap.transform, label.StartsWith("Q") ? "Q" : "E", 10, FontStyle.Bold, SheikahGold, TextAnchor.MiddleCenter);
+            labelTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
             SetRect(labelTxt.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             return go;
+        }
+
+        // 小字号下中文字宽不按字号线性缩放，逐档实测：12 号放得下就用 12，否则一档档减到 9。
+        // 按 1 倍画布缩放量：动态字体按缩放后字号向下取整出字形，1 倍时最宽；画布缩放在改尺寸后要过一两帧才同步到文字，
+        // 用固定 1 倍就不受这个时序影响，再留 2% 余量
+        private string _buffsFitText;
+        private float _buffsFitMaxW;
+        private void FitBuffsRow(float maxW)
+        {
+            _buffsFitText = _buffsText.text;
+            _buffsFitMaxW = maxW;
+            var gen = _buffsText.cachedTextGeneratorForLayout;
+            var gs = _buffsText.GetGenerationSettings(Vector2.zero);
+            gs.scaleFactor = 1f;
+            int fs = 12;
+            gs.fontSize = fs;
+            float w = gen.GetPreferredWidth(_buffsFitText, gs) * 1.02f;
+            while (fs > 9 && w + 28f > maxW)
+            {
+                gs.fontSize = --fs;
+                w = gen.GetPreferredWidth(_buffsFitText, gs) * 1.02f;
+            }
+            _buffsText.fontSize = fs;
+            // 9 号仍放不下（触控 + 界面缩放 120% 时七个增益全开）就折成两行，9 号两行刚好在 24 高内
+            _buffsText.horizontalOverflow = w + 28f > maxW ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
+            var rt = (RectTransform)_buffsRow.transform;
+            rt.sizeDelta = new Vector2(Mathf.Clamp(w + 28f, 340f, maxW), 24f);
+        }
+
+        // 键帽原来固定 26 宽，「E 战技」「Q 85%」「领域 12s」折到第二行被截掉，只剩首字；按文字加宽
+        private static void FitSkillKeycap(Text label)
+        {
+            if (label == null) return;
+            var cap = (RectTransform)label.transform.parent;
+            cap.sizeDelta = new Vector2(Mathf.Max(26f, label.preferredWidth + 10f), cap.sizeDelta.y);
         }
 
         private Image CreateFillBar(Transform parent, Color color)
