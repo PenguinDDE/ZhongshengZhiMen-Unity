@@ -454,6 +454,9 @@ namespace ZhongshengZhiMen
                     JumpHeld = false;
                     FlyUpHeld = false;
                     FlyDownHeld = false;
+                    // 隐藏时手指抬起收不到 OnPointerUp：按住中的攻击蓄力和弓箭瞄准在这里撤掉，不放箭。
+                    _atkHoldStart = -1f;
+                    if (c != null && c.Archery != null) c.Archery.touchAimHeld = false;
                 }
             }
         }
@@ -802,8 +805,10 @@ namespace ZhongshengZhiMen
                 if (dynamicMode && RectTransformUtility.ScreenPointToLocalPointInRectangle(areaRt, e.position, e.pressEventCamera, out Vector2 lp))
                 {
                     Vector2 anchored = lp + new Vector2(areaRt.rect.width * 0.5f, areaRt.rect.height * 0.5f);
-                    anchored.x = Mathf.Clamp(anchored.x, 110f, Mathf.Max(130f, areaRt.rect.width - 110f));
-                    anchored.y = Mathf.Clamp(anchored.y, 110f, Mathf.Max(130f, areaRt.rect.height - 110f));
+                    // 环半径 98 + 光晕 4，随摇杆缩放；缩放 1 时边距仍是 110。
+                    float edge = 102f * ringRt.localScale.x + 8f;
+                    anchored.x = Mathf.Clamp(anchored.x, edge, Mathf.Max(edge + 20f, areaRt.rect.width - edge));
+                    anchored.y = Mathf.Clamp(anchored.y, edge, Mathf.Max(edge + 20f, areaRt.rect.height - edge));
                     ringRt.anchoredPosition = anchored;
                 }
                 UpdateStick(e);
@@ -822,6 +827,14 @@ namespace ZhongshengZhiMen
                 if (knobRt != null) knobRt.anchoredPosition = Vector2.zero;
                 if (dynamicMode && ringRt != null) ringRt.anchoredPosition = defaultCenter;
                 owner?.SetJoystickVector(Vector2.zero);
+            }
+
+            // 弹层或切键鼠把整组控件隐藏时收不到 OnPointerUp，不复位就会一直占着旧手指。
+            private void OnDisable()
+            {
+                _pointerId = -999;
+                if (knobRt != null) knobRt.anchoredPosition = Vector2.zero;
+                if (dynamicMode && ringRt != null) ringRt.anchoredPosition = defaultCenter;
             }
 
             private void UpdateStick(PointerEventData e)
@@ -856,6 +869,8 @@ namespace ZhongshengZhiMen
             {
                 if (e.pointerId == _pointerId) _pointerId = -999;
             }
+
+            private void OnDisable() => _pointerId = -999;
         }
 
         private class TouchPressButtonHandler : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler
@@ -882,6 +897,12 @@ namespace ZhongshengZhiMen
             {
                 if (visualRt != null) visualRt.localScale = Vector3.one;
                 onUp?.Invoke();
+            }
+
+            // 隐藏时只恢复按下缩放，不补发 onUp，免得开菜单时打出一刀或放出一箭。
+            private void OnDisable()
+            {
+                if (visualRt != null) visualRt.localScale = Vector3.one;
             }
         }
     }
