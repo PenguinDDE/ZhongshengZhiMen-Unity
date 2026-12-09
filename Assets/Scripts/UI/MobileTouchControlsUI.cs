@@ -255,6 +255,13 @@ namespace ZhongshengZhiMen
             {
                 atkHandler.lookOwner = this;
                 atkHandler.forwardDragToLook = true;
+                // 系统取消触摸（来电、下拉通知栏等）不出招、不放箭：只撤掉蓄力和拉弓。
+                atkHandler.onCancel = () =>
+                {
+                    _atkHoldStart = -1f;
+                    var ar = AAACombatController.Instance != null ? AAACombatController.Instance.Archery : null;
+                    if (ar != null) ar.touchAimHeld = false;
+                };
             }
             _attackBtnBg = atkBtn.GetComponent<Image>();
             _attackBtnLabel = atkBtn.GetComponentInChildren<Text>();
@@ -499,6 +506,8 @@ namespace ZhongshengZhiMen
                     // 隐藏时手指抬起收不到 OnPointerUp：按住中的攻击蓄力和弓箭瞄准在这里撤掉，不放箭。
                     _atkHoldStart = -1f;
                     if (c != null && c.Archery != null) c.Archery.touchAimHeld = false;
+                    // 弹层期间镜头不消费拖动量，留下的余量会在关弹层后第一帧一次性转过去。
+                    _pendingLookDelta = Vector2.zero;
                 }
             }
         }
@@ -919,6 +928,7 @@ namespace ZhongshengZhiMen
         {
             public System.Action onDown;
             public System.Action onUp;
+            public System.Action onCancel;   // 设了才区分系统取消；没设的键取消时照常走 onUp 清掉按住状态
             public RectTransform visualRt;
             public MobileTouchControlsUI lookOwner;
             public bool forwardDragToLook;
@@ -938,7 +948,22 @@ namespace ZhongshengZhiMen
             public void OnPointerUp(PointerEventData e)
             {
                 if (visualRt != null) visualRt.localScale = Vector3.one;
-                onUp?.Invoke();
+                // UGUI 把 TouchPhase.Canceled 和正常抬手一样发成 OnPointerUp
+                if (onCancel != null && IsCanceledTouch(e)) onCancel();
+                else onUp?.Invoke();
+            }
+
+            private static bool IsCanceledTouch(PointerEventData e)
+            {
+                var es = EventSystem.current;
+                var input = es != null && es.currentInputModule != null ? es.currentInputModule.input : null;
+                if (input == null) return false;
+                for (int i = 0; i < input.touchCount; i++)
+                {
+                    Touch t = input.GetTouch(i);
+                    if (t.fingerId == e.pointerId) return t.phase == TouchPhase.Canceled;
+                }
+                return false;
             }
 
             // 隐藏时只恢复按下缩放，不补发 onUp，免得开菜单时打出一刀或放出一箭。
