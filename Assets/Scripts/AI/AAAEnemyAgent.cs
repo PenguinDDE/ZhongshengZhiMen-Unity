@@ -711,6 +711,7 @@ namespace ZhongshengZhiMen
                     float bDmg = _burnDps * 0.5f;
                     TakeDamage(bDmg, "player", Vector3.zero);
                     AAACanvasHUD.Instance?.SpawnDamageNumber(transform.position + Vector3.up * 1.9f, Mathf.RoundToInt(bDmg), false, "灼烧 ", new Color(1.0f, 0.48f, 0.16f));
+                    if (isDead) return;
                 }
             }
             if (_hitFlashTimer > 0f)
